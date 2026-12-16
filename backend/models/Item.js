@@ -82,6 +82,17 @@ const itemSchema = new mongoose.Schema(
   }
 );
 
+// Indexes for Experiment 9: search, multi-field filtering, sorting, and pagination
+itemSchema.index({ type: 1, status: 1, createdAt: -1 });
+itemSchema.index({ category: 1, createdAt: -1 });
+itemSchema.index({ date: -1 });
+itemSchema.index({
+  title: "text",
+  description: "text",
+  category: "text",
+  location: "text",
+});
+
 const Item = mongoose.model("Item", itemSchema);
 
 export default Item;

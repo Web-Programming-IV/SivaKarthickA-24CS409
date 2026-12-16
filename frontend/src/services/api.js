@@ -15,7 +15,10 @@ async function request(endpoint, options = {}) {
       },
       ...options,
     });
-  } catch {
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw err;
+    }
     const networkError = new Error(
       "Unable to reach the server. Please check your connection and make sure the backend is running."
     );
@@ -69,12 +72,31 @@ export const logoutUser = () =>
 export const getCurrentUser = () => request("/auth/me");
 
 // Item endpoints
-export const getItems = (params = {}) => {
+export const getItems = (params = {}, requestOptions = {}) => {
   const query = new URLSearchParams();
-  if (params.type) query.set("type", params.type);
-  if (params.status) query.set("status", params.status);
+  const allowedParams = [
+    "search",
+    "type",
+    "category",
+    "status",
+    "location",
+    "dateFrom",
+    "dateTo",
+    "sortBy",
+    "sortOrder",
+    "page",
+    "limit",
+  ];
+
+  for (const key of allowedParams) {
+    const val = params[key];
+    if (val !== undefined && val !== null && String(val).trim() !== "") {
+      query.set(key, String(val).trim());
+    }
+  }
+
   const qs = query.toString();
-  return request(`/items${qs ? `?${qs}` : ""}`);
+  return request(`/items${qs ? `?${qs}` : ""}`, requestOptions);
 };
 
 export const getItemStats = () => request("/items/stats");
