@@ -873,3 +873,21 @@ button:disabled {
     transform: translateY(0);
   }
 }
+
+/* Edit Item Form (Experiment 6) */
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.edit-form h2 {
+  font-size: 1.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.owner-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

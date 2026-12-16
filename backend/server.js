@@ -13,12 +13,31 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
+
+// Support comma-separated allowed origins for development and production
+const configuredOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const allowedOrigins = Array.from(
+  new Set([
+    ...configuredOrigins,
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+  ])
+);
 
 // Middleware
 app.use(
   cors({
-    origin: [CLIENT_URL, "http://127.0.0.1:5173"],
+    origin: (origin, callback) => {
+      // Allow requests with no Origin header (e.g., curl, Postman, server-to-server)
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS policy blocked origin: ${origin}`));
+    },
     credentials: true,
   })
 );
@@ -30,7 +49,7 @@ app.get("/", (req, res) => {
   res.status(200).json({
     project: "Campus Lost and Found Portal",
     message: "Welcome to the Campus Lost and Found Portal API",
-    experiment: "Experiment 4 - User Authentication with JWT",
+    experiment: "Experiment 6 - Full-Stack Frontend and Backend Integration",
     endpoints: {
       health: "/api/health",
       auth: "/api/auth",
