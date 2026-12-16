@@ -1,18 +1,22 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useNotification } from "../context/NotificationContext.jsx";
+import { hasErrors, validateRegisterForm } from "../utils/validators.js";
 
 function RegisterPage() {
   const { register } = useAuth();
+  const { notify } = useNotification();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
+    confirmPassword: "",
   });
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
 
   const handleChange = (e) => {
@@ -21,22 +25,50 @@ function RegisterPage() {
     if (fieldErrors[name]) {
       setFieldErrors((prev) => ({ ...prev, [name]: "" }));
     }
+    if (formError) setFormError("");
+  };
+
+  const handleBlur = (e) => {
+    const { name } = e.target;
+    const errors = validateRegisterForm(formData);
+    if (errors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: errors[name] }));
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
+
+    const validationErrors = validateRegisterForm(formData);
+    if (hasErrors(validationErrors)) {
+      setFieldErrors(validationErrors);
+      setFormError("Please fix the highlighted fields before continuing.");
+      return;
+    }
+
     setSubmitting(true);
-    setError("");
     setFieldErrors({});
 
     try {
-      await register(formData);
+      await register({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+      });
+      notify("Account created successfully! Welcome to the portal.", "success");
       navigate("/", { replace: true });
     } catch (err) {
-      setError(err.message || "Registration failed. Please try again.");
+      setFormError(err.message || "Registration failed. Please try again.");
       if (err.errors) {
         setFieldErrors(err.errors);
       }
+      notify(
+        err.isNetworkError
+          ? "Network error: unable to reach the server."
+          : err.message || "Registration failed.",
+        "error"
+      );
     } finally {
       setSubmitting(false);
     }
@@ -52,68 +84,115 @@ function RegisterPage() {
           </p>
         </div>
 
-        {error && (
+        {formError && (
           <div className="alert alert-error" role="alert">
-            {error}
+            {formError}
           </div>
         )}
 
-        <form className="form-card" onSubmit={handleSubmit}>
+        <form className="form-card" onSubmit={handleSubmit} noValidate>
           <div className="form-group">
             <label htmlFor="name" className="form-label">
-              Full Name
+              Full Name <span className="required-mark">*</span>
             </label>
             <input
               id="name"
               name="name"
               type="text"
-              className="input"
+              className={`input ${fieldErrors.name ? "input-error" : ""}`}
               placeholder="e.g., Siva Karthick"
               value={formData.name}
               onChange={handleChange}
-              required
+              onBlur={handleBlur}
+              aria-invalid={Boolean(fieldErrors.name)}
+              aria-describedby={fieldErrors.name ? "name-error" : undefined}
             />
             {fieldErrors.name && (
-              <span className="field-error">{fieldErrors.name}</span>
+              <span id="name-error" className="field-error" role="alert">
+                {fieldErrors.name}
+              </span>
             )}
           </div>
 
           <div className="form-group">
             <label htmlFor="email" className="form-label">
-              Email Address
+              Email Address <span className="required-mark">*</span>
             </label>
             <input
               id="email"
               name="email"
               type="email"
-              className="input"
+              className={`input ${fieldErrors.email ? "input-error" : ""}`}
               placeholder="student@campus.edu"
               value={formData.email}
               onChange={handleChange}
-              required
+              onBlur={handleBlur}
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? "email-error" : undefined}
             />
             {fieldErrors.email && (
-              <span className="field-error">{fieldErrors.email}</span>
+              <span id="email-error" className="field-error" role="alert">
+                {fieldErrors.email}
+              </span>
             )}
           </div>
 
           <div className="form-group">
             <label htmlFor="password" className="form-label">
-              Password
+              Password <span className="required-mark">*</span>
             </label>
             <input
               id="password"
               name="password"
               type="password"
-              className="input"
-              placeholder="At least 6 characters"
+              className={`input ${fieldErrors.password ? "input-error" : ""}`}
+              placeholder="Minimum 6 characters (letters & numbers)"
               value={formData.password}
               onChange={handleChange}
-              minLength={6}
-              required
+              onBlur={handleBlur}
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby="password-hint"
             />
+            <span id="password-hint" className="field-hint">
+              Use at least 6 characters including a letter and a number.
+            </span>
             {fieldErrors.password && (
-              <span className="field-error">{fieldErrors.password}</span>
+              <span className="field-error" role="alert">
+                {fieldErrors.password}
+              </span>
+            )}
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="confirmPassword" className="form-label">
+              Confirm Password <span className="required-mark">*</span>
+            </label>
+            <input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              className={`input ${
+                fieldErrors.confirmPassword ? "input-error" : ""
+              }`}
+              placeholder="Re-enter your password"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              aria-invalid={Boolean(fieldErrors.confirmPassword)}
+              aria-describedby={
+                fieldErrors.confirmPassword
+                  ? "confirm-password-error"
+                  : undefined
+              }
+            />
+            {fieldErrors.confirmPassword && (
+              <span
+                id="confirm-password-error"
+                className="field-error"
+                role="alert"
+              >
+                {fieldErrors.confirmPassword}
+              </span>
             )}
           </div>
 

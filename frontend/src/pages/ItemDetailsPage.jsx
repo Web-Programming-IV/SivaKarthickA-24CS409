@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteItem, getItemById, updateItem } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useNotification } from "../context/NotificationContext.jsx";
 import LoadingSpinner from "../components/LoadingSpinner.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
 
@@ -20,6 +21,7 @@ function ItemDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const { notify } = useNotification();
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -51,8 +53,10 @@ function ItemDetailsPage() {
       const result = await updateItem(id, { status: newStatus });
       setItem(result.data);
       setActionMessage(`Item status updated to "${newStatus}".`);
+      notify(`Item status updated to "${newStatus}".`, "success");
     } catch (err) {
       setError(err.message || "Could not update status.");
+      notify(err.message || "Could not update status.", "error");
     } finally {
       setBusy(false);
     }
@@ -68,9 +72,11 @@ function ItemDetailsPage() {
     setError("");
     try {
       await deleteItem(id);
+      notify("Item report deleted successfully.", "success");
       navigate(item?.type === "found" ? "/found" : "/lost");
     } catch (err) {
       setError(err.message || "Could not delete item.");
+      notify(err.message || "Could not delete item.", "error");
       setBusy(false);
     }
   };

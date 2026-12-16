@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useNotification } from "../context/NotificationContext.jsx";
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, isAuthenticated, logout } = useAuth();
+  const { notify } = useNotification();
   const navigate = useNavigate();
 
   const closeMenu = () => setMenuOpen(false);
 
   const handleLogout = async () => {
     await logout();
+    notify("You have been logged out securely.", "info");
     closeMenu();
     navigate("/");
   };

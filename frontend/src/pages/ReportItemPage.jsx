@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createItem } from "../services/api.js";
+import { useNotification } from "../context/NotificationContext.jsx";
+import { hasErrors, validateItemForm } from "../utils/validators.js";
 
 const CATEGORIES = [
   "Electronics",
@@ -15,17 +17,20 @@ const CATEGORIES = [
 
 function ReportItemPage() {
   const navigate = useNavigate();
+  const { notify } = useNotification();
+  const today = new Date().toISOString().split("T")[0];
+
   const [formData, setFormData] = useState({
     type: "lost",
     title: "",
     category: "Electronics",
     description: "",
     location: "",
-    date: new Date().toISOString().split("T")[0],
+    date: today,
     contactInfo: "",
   });
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
 
   const handleChange = (e) => {
@@ -34,22 +39,54 @@ function ReportItemPage() {
     if (fieldErrors[name]) {
       setFieldErrors((prev) => ({ ...prev, [name]: "" }));
     }
+    if (formError) setFormError("");
+  };
+
+  const handleBlur = (e) => {
+    const { name } = e.target;
+    const errors = validateItemForm(formData);
+    if (errors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: errors[name] }));
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
+
+    const validationErrors = validateItemForm(formData);
+    if (hasErrors(validationErrors)) {
+      setFieldErrors(validationErrors);
+      setFormError("Please fix the highlighted fields before submitting.");
+      return;
+    }
+
     setSubmitting(true);
-    setError("");
     setFieldErrors({});
 
     try {
-      const result = await createItem(formData);
+      const result = await createItem({
+        ...formData,
+        title: formData.title.trim(),
+        location: formData.location.trim(),
+        description: formData.description.trim(),
+        contactInfo: formData.contactInfo.trim(),
+      });
+      notify("Item report submitted successfully!", "success");
       navigate(`/items/${result.data._id}`);
     } catch (err) {
-      setError(err.message || "Could not submit your report. Please try again.");
+      setFormError(
+        err.message || "Could not submit your report. Please try again."
+      );
       if (err.errors) {
         setFieldErrors(err.errors);
       }
+      notify(
+        err.isNetworkError
+          ? "Network error: unable to reach the server."
+          : err.message || "Failed to submit report.",
+        "error"
+      );
     } finally {
       setSubmitting(false);
     }
@@ -65,15 +102,17 @@ function ReportItemPage() {
           </p>
         </div>
 
-        {error && (
+        {formError && (
           <div className="alert alert-error" role="alert">
-            {error}
+            {formError}
           </div>
         )}
 
-        <form className="form-card" onSubmit={handleSubmit}>
+        <form className="form-card" onSubmit={handleSubmit} noValidate>
           <div className="form-group">
-            <label className="form-label">Report Type</label>
+            <label className="form-label">
+              Report Type <span className="required-mark">*</span>
+            </label>
             <div className="radio-group">
               <button
                 type="button"
@@ -96,39 +135,48 @@ function ReportItemPage() {
                 Found Item
               </button>
             </div>
+            {fieldErrors.type && (
+              <span className="field-error" role="alert">
+                {fieldErrors.type}
+              </span>
+            )}
           </div>
 
           <div className="form-group">
             <label htmlFor="title" className="form-label">
-              Item Title
+              Item Title <span className="required-mark">*</span>
             </label>
             <input
               id="title"
               name="title"
               type="text"
-              className="input"
+              className={`input ${fieldErrors.title ? "input-error" : ""}`}
               placeholder="e.g., Blue Scientific Calculator"
               value={formData.title}
               onChange={handleChange}
-              required
+              onBlur={handleBlur}
+              aria-invalid={Boolean(fieldErrors.title)}
             />
             {fieldErrors.title && (
-              <span className="field-error">{fieldErrors.title}</span>
+              <span className="field-error" role="alert">
+                {fieldErrors.title}
+              </span>
             )}
           </div>
 
           <div className="form-row">
             <div className="form-group">
               <label htmlFor="category" className="form-label">
-                Category
+                Category <span className="required-mark">*</span>
               </label>
               <select
                 id="category"
                 name="category"
-                className="input"
+                className={`input ${fieldErrors.category ? "input-error" : ""}`}
                 value={formData.category}
                 onChange={handleChange}
-                required
+                onBlur={handleBlur}
+                aria-invalid={Boolean(fieldErrors.category)}
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -137,83 +185,109 @@ function ReportItemPage() {
                 ))}
               </select>
               {fieldErrors.category && (
-                <span className="field-error">{fieldErrors.category}</span>
+                <span className="field-error" role="alert">
+                  {fieldErrors.category}
+                </span>
               )}
             </div>
 
             <div className="form-group">
               <label htmlFor="date" className="form-label">
-                Date {formData.type === "lost" ? "Lost" : "Found"}
+                Date {formData.type === "lost" ? "Lost" : "Found"}{" "}
+                <span className="required-mark">*</span>
               </label>
               <input
                 id="date"
                 name="date"
                 type="date"
-                className="input"
+                max={today}
+                className={`input ${fieldErrors.date ? "input-error" : ""}`}
                 value={formData.date}
                 onChange={handleChange}
-                required
+                onBlur={handleBlur}
+                aria-invalid={Boolean(fieldErrors.date)}
               />
               {fieldErrors.date && (
-                <span className="field-error">{fieldErrors.date}</span>
+                <span className="field-error" role="alert">
+                  {fieldErrors.date}
+                </span>
               )}
             </div>
           </div>
 
           <div className="form-group">
             <label htmlFor="location" className="form-label">
-              Campus Location
+              Campus Location <span className="required-mark">*</span>
             </label>
             <input
               id="location"
               name="location"
               type="text"
-              className="input"
+              className={`input ${fieldErrors.location ? "input-error" : ""}`}
               placeholder="e.g., Main Library - 2nd Floor"
               value={formData.location}
               onChange={handleChange}
-              required
+              onBlur={handleBlur}
+              aria-invalid={Boolean(fieldErrors.location)}
             />
             {fieldErrors.location && (
-              <span className="field-error">{fieldErrors.location}</span>
+              <span className="field-error" role="alert">
+                {fieldErrors.location}
+              </span>
             )}
           </div>
 
           <div className="form-group">
-            <label htmlFor="description" className="form-label">
-              Description
-            </label>
+            <div className="label-row">
+              <label htmlFor="description" className="form-label">
+                Description <span className="required-mark">*</span>
+              </label>
+              <span className="char-counter">
+                {formData.description.length} / 1000
+              </span>
+            </div>
             <textarea
               id="description"
               name="description"
               rows={4}
-              className="input textarea"
+              maxLength={1000}
+              className={`input textarea ${
+                fieldErrors.description ? "input-error" : ""
+              }`}
               placeholder="Include color, brand, distinguishing marks, or where it was last seen."
               value={formData.description}
               onChange={handleChange}
-              required
+              onBlur={handleBlur}
+              aria-invalid={Boolean(fieldErrors.description)}
             />
             {fieldErrors.description && (
-              <span className="field-error">{fieldErrors.description}</span>
+              <span className="field-error" role="alert">
+                {fieldErrors.description}
+              </span>
             )}
           </div>
 
           <div className="form-group">
             <label htmlFor="contactInfo" className="form-label">
-              Contact Email or Phone
+              Contact Email or Phone <span className="required-mark">*</span>
             </label>
             <input
               id="contactInfo"
               name="contactInfo"
               type="text"
-              className="input"
-              placeholder="e.g., student@campus.edu"
+              className={`input ${
+                fieldErrors.contactInfo ? "input-error" : ""
+              }`}
+              placeholder="e.g., student@campus.edu or 9876543210"
               value={formData.contactInfo}
               onChange={handleChange}
-              required
+              onBlur={handleBlur}
+              aria-invalid={Boolean(fieldErrors.contactInfo)}
             />
             {fieldErrors.contactInfo && (
-              <span className="field-error">{fieldErrors.contactInfo}</span>
+              <span className="field-error" role="alert">
+                {fieldErrors.contactInfo}
+              </span>
             )}
           </div>
 

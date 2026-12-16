@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useNotification } from "../context/NotificationContext.jsx";
+import { hasErrors, validateLoginForm } from "../utils/validators.js";
 
 function LoginPage() {
   const { login } = useAuth();
+  const { notify } = useNotification();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from || "/";
 
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
 
   const handleChange = (e) => {
@@ -19,22 +22,49 @@ function LoginPage() {
     if (fieldErrors[name]) {
       setFieldErrors((prev) => ({ ...prev, [name]: "" }));
     }
+    if (formError) setFormError("");
+  };
+
+  const handleBlur = (e) => {
+    const { name } = e.target;
+    const errors = validateLoginForm(formData);
+    if (errors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: errors[name] }));
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
+
+    const validationErrors = validateLoginForm(formData);
+    if (hasErrors(validationErrors)) {
+      setFieldErrors(validationErrors);
+      setFormError("Please enter a valid email and password.");
+      return;
+    }
+
     setSubmitting(true);
-    setError("");
     setFieldErrors({});
 
     try {
-      await login(formData);
+      const result = await login({
+        email: formData.email.trim(),
+        password: formData.password,
+      });
+      notify(`Welcome back, ${result.user?.name || "Student"}!`, "success");
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(err.message || "Login failed. Please check your credentials.");
+      setFormError(err.message || "Login failed. Please check your credentials.");
       if (err.errors) {
         setFieldErrors(err.errors);
       }
+      notify(
+        err.isNetworkError
+          ? "Network error: unable to reach the server."
+          : err.message || "Login failed.",
+        "error"
+      );
     } finally {
       setSubmitting(false);
     }
@@ -50,48 +80,58 @@ function LoginPage() {
           </p>
         </div>
 
-        {error && (
+        {formError && (
           <div className="alert alert-error" role="alert">
-            {error}
+            {formError}
           </div>
         )}
 
-        <form className="form-card" onSubmit={handleSubmit}>
+        <form className="form-card" onSubmit={handleSubmit} noValidate>
           <div className="form-group">
             <label htmlFor="email" className="form-label">
-              Email Address
+              Email Address <span className="required-mark">*</span>
             </label>
             <input
               id="email"
               name="email"
               type="email"
-              className="input"
+              className={`input ${fieldErrors.email ? "input-error" : ""}`}
               placeholder="student@campus.edu"
               value={formData.email}
               onChange={handleChange}
-              required
+              onBlur={handleBlur}
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? "email-error" : undefined}
             />
             {fieldErrors.email && (
-              <span className="field-error">{fieldErrors.email}</span>
+              <span id="email-error" className="field-error" role="alert">
+                {fieldErrors.email}
+              </span>
             )}
           </div>
 
           <div className="form-group">
             <label htmlFor="password" className="form-label">
-              Password
+              Password <span className="required-mark">*</span>
             </label>
             <input
               id="password"
               name="password"
               type="password"
-              className="input"
+              className={`input ${fieldErrors.password ? "input-error" : ""}`}
               placeholder="Enter your password"
               value={formData.password}
               onChange={handleChange}
-              required
+              onBlur={handleBlur}
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={
+                fieldErrors.password ? "password-error" : undefined
+              }
             />
             {fieldErrors.password && (
-              <span className="field-error">{fieldErrors.password}</span>
+              <span id="password-error" className="field-error" role="alert">
+                {fieldErrors.password}
+              </span>
             )}
           </div>
 

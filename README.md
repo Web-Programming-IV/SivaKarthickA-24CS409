@@ -34,7 +34,7 @@ SivaKarthickA-24CS409/
 - [x] **Experiment 2:** Building REST APIs with Express.js & MongoDB — Mongoose `Item` model, full CRUD `/api/items` endpoints, validation & error handling (`24CS409- Web Programming IV/EXP 2/Readme.md`)
 - [x] **Experiment 3:** Building the Frontend with React — Responsive UI with Home, Lost Items, Found Items, Report Item, Item Details, Navbar, Footer, search/filter, loading & empty states (`24CS409- Web Programming IV/EXP 3/Readme.md`)
 - [x] **Experiment 4:** User Authentication with JWT — `bcryptjs` hashing, `HttpOnly` JWT cookies, protected routes, item ownership checks, React `AuthContext`, Login/Register/Logout (`24CS409- Web Programming IV/EXP 4/Readme.md`)
-- [ ] **Experiment 5:** Form Validation & Error Handling in React
+- [x] **Experiment 5:** Form Validation & Error Handling in React — Reusable validators, inline field errors, confirm password, backend/network error handling, and toast notifications (`24CS409- Web Programming IV/EXP 5/Readme.md`)
 
 ## Quick Start (Experiment 1)
 

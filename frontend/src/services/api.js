@@ -5,14 +5,23 @@ const API_BASE = "/api";
  * Uses credentials: "include" so HttpOnly JWT cookies are sent automatically.
  */
 async function request(endpoint, options = {}) {
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${endpoint}`, {
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+  } catch {
+    const networkError = new Error(
+      "Unable to reach the server. Please check your connection and make sure the backend is running."
+    );
+    networkError.isNetworkError = true;
+    throw networkError;
+  }
 
   let data = null;
   try {
@@ -22,9 +31,12 @@ async function request(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    const error = new Error(
-      data?.message || `Request failed with status ${response.status}`
-    );
+    const fallbackMessage =
+      response.status >= 500
+        ? "A server error occurred. Please try again in a moment."
+        : `Request failed with status ${response.status}`;
+
+    const error = new Error(data?.message || fallbackMessage);
     error.status = response.status;
     error.errors = data?.errors || null;
     throw error;
