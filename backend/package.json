@@ -8,12 +8,18 @@
     "start": "node server.js",
     "dev": "node --watch server.js"
   },
-  "keywords": ["mern", "express", "campus", "lost-and-found"],
+  "keywords": [
+    "mern",
+    "express",
+    "campus",
+    "lost-and-found"
+  ],
   "author": "Siva Karthick A",
   "license": "ISC",
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "mongoose": "^9.13.6"
   }
 }

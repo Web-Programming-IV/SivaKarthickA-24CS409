@@ -1,6 +1,10 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import mongoose from "mongoose";
+import connectDB from "./config/db.js";
+import itemRoutes from "./routes/itemRoutes.js";
+import errorHandler from "./middleware/errorHandler.js";
 
 // Load environment variables from .env file (if present)
 dotenv.config();
@@ -23,30 +27,58 @@ app.get("/", (req, res) => {
   res.status(200).json({
     project: "Campus Lost and Found Portal",
     message: "Welcome to the Campus Lost and Found Portal API",
-    experiment: "Experiment 1 - Introduction to MERN Stack",
-    healthEndpoint: "/api/health",
+    experiment: "Experiment 2 - Building REST APIs with Express.js & MongoDB",
+    endpoints: {
+      health: "/api/health",
+      items: "/api/items",
+    },
   });
 });
 
-// Health check route (used by React frontend to verify connection)
+// Health check route (reports both API and MongoDB status)
 app.get("/api/health", (req, res) => {
+  const dbStates = {
+    0: "disconnected",
+    1: "connected",
+    2: "connecting",
+    3: "disconnecting",
+  };
+  const dbStatus = dbStates[mongoose.connection.readyState] || "unknown";
+
   res.status(200).json({
     status: "OK",
     service: "Campus Lost and Found Portal API",
+    database: dbStatus,
     message: "Backend server is running and connected successfully!",
     timestamp: new Date().toISOString(),
   });
 });
 
+// API Routes
+app.use("/api/items", itemRoutes);
+
 // 404 handler for unknown routes
 app.use((req, res) => {
   res.status(404).json({
-    status: "ERROR",
+    success: false,
     message: `Route not found: ${req.method} ${req.originalUrl}`,
   });
 });
 
-// Start the Express server
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
-});
+// Centralized error handler
+app.use(errorHandler);
+
+// Connect to MongoDB Atlas, then start the Express server
+const startServer = async () => {
+  try {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`Server is running on http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
