@@ -17,6 +17,9 @@ const app = express();
 const httpServer = http.createServer(app);
 const PORT = process.env.PORT || 5000;
 
+// Trust first reverse proxy (required on Render for secure cookies over HTTPS)
+app.set("trust proxy", 1);
+
 // Support comma-separated allowed origins for development and production
 const configuredOrigins = (process.env.CLIENT_URL || "")
   .split(",")

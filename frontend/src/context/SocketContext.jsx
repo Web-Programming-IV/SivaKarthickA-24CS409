@@ -14,7 +14,12 @@ export function SocketProvider({ children }) {
   const { notify } = useNotification();
 
   useEffect(() => {
-    const socketUrl = import.meta.env.VITE_SOCKET_URL || undefined;
+    const configuredSocketUrl = (import.meta.env.VITE_SOCKET_URL || "").trim();
+    const configuredApiUrl = (import.meta.env.VITE_API_URL || "").trim();
+    const derivedSocketUrl = configuredApiUrl.startsWith("http")
+      ? configuredApiUrl.replace(/\/api\/?$/, "")
+      : undefined;
+    const socketUrl = configuredSocketUrl || derivedSocketUrl;
 
     const client = io(socketUrl, {
       withCredentials: true,
