@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { checkHealth, getItems } from "../services/api.js";
+import { useSocket } from "../context/SocketContext.jsx";
 import ItemCard from "../components/ItemCard.jsx";
 import LoadingSpinner from "../components/LoadingSpinner.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
 
 function HomePage() {
+  const { socket, isConnected } = useSocket();
   const [health, setHealth] = useState({ state: "checking", data: null });
-  const [recentItems, setRecentItems] = useState([]);
-  const [counts, setCounts] = useState({ lost: 0, found: 0, total: 0 });
+  const [allItems, setAllItems] = useState([]);
   const [loadingItems, setLoadingItems] = useState(true);
   const [itemsError, setItemsError] = useState("");
 
@@ -26,13 +27,7 @@ function HomePage() {
       setItemsError("");
       try {
         const result = await getItems();
-        const items = result.data || [];
-        setRecentItems(items.slice(0, 6));
-        setCounts({
-          total: items.length,
-          lost: items.filter((item) => item.type === "lost").length,
-          found: items.filter((item) => item.type === "found").length,
-        });
+        setAllItems(result.data || []);
       } catch (err) {
         setItemsError(
           err.message || "Unable to load recent items from the server."
@@ -44,6 +39,46 @@ function HomePage() {
 
     loadHomeData();
   }, []);
+
+  // Subscribe to real-time item updates via Socket.IO
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewItem = (item) => {
+      setAllItems((prev) =>
+        prev.some((existing) => existing._id === item._id)
+          ? prev
+          : [item, ...prev]
+      );
+    };
+
+    const handleItemUpdated = (updated) => {
+      setAllItems((prev) =>
+        prev.map((item) => (item._id === updated._id ? updated : item))
+      );
+    };
+
+    const handleItemDeleted = ({ id }) => {
+      setAllItems((prev) => prev.filter((item) => item._id !== id));
+    };
+
+    socket.on("newItem", handleNewItem);
+    socket.on("itemUpdated", handleItemUpdated);
+    socket.on("itemDeleted", handleItemDeleted);
+
+    return () => {
+      socket.off("newItem", handleNewItem);
+      socket.off("itemUpdated", handleItemUpdated);
+      socket.off("itemDeleted", handleItemDeleted);
+    };
+  }, [socket]);
+
+  const recentItems = allItems.slice(0, 6);
+  const counts = {
+    total: allItems.length,
+    lost: allItems.filter((item) => item.type === "lost").length,
+    found: allItems.filter((item) => item.type === "found").length,
+  };
 
   return (
     <div className="container main-content">
@@ -99,6 +134,10 @@ function HomePage() {
             {health.state === "error" && (
               <StatusBadge label="API Disconnected" variant="lost" />
             )}
+            <span className={`live-indicator ${isConnected ? "live-on" : "live-off"}`}>
+              <span className="live-dot" aria-hidden="true" />
+              {isConnected ? "Live updates on" : "Live reconnecting"}
+            </span>
           </div>
         </article>
       </section>

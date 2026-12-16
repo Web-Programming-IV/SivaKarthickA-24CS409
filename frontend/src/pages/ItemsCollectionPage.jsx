@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getItems } from "../services/api.js";
+import { useSocket } from "../context/SocketContext.jsx";
 import ItemCard from "../components/ItemCard.jsx";
 import LoadingSpinner from "../components/LoadingSpinner.jsx";
 import EmptyState from "../components/EmptyState.jsx";
@@ -17,6 +18,7 @@ const CATEGORIES = [
 ];
 
 function ItemsCollectionPage({ type, title, subtitle, emptyTitle, emptyDesc }) {
+  const { socket } = useSocket();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -50,6 +52,46 @@ function ItemsCollectionPage({ type, title, subtitle, emptyTitle, emptyDesc }) {
       active = false;
     };
   }, [type]);
+
+  // Real-time updates for this item list (lost or found)
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewItem = (item) => {
+      if (item.type !== type) return;
+      setItems((prev) =>
+        prev.some((existing) => existing._id === item._id)
+          ? prev
+          : [item, ...prev]
+      );
+    };
+
+    const handleItemUpdated = (updated) => {
+      setItems((prev) => {
+        const exists = prev.some((item) => item._id === updated._id);
+        if (updated.type !== type) {
+          return exists ? prev.filter((item) => item._id !== updated._id) : prev;
+        }
+        return exists
+          ? prev.map((item) => (item._id === updated._id ? updated : item))
+          : [updated, ...prev];
+      });
+    };
+
+    const handleItemDeleted = ({ id }) => {
+      setItems((prev) => prev.filter((item) => item._id !== id));
+    };
+
+    socket.on("newItem", handleNewItem);
+    socket.on("itemUpdated", handleItemUpdated);
+    socket.on("itemDeleted", handleItemDeleted);
+
+    return () => {
+      socket.off("newItem", handleNewItem);
+      socket.off("itemUpdated", handleItemUpdated);
+      socket.off("itemDeleted", handleItemDeleted);
+    };
+  }, [socket, type]);
 
   const filteredItems = items.filter((item) => {
     const matchesCategory = category === "All" || item.category === category;

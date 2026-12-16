@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteItem, getItemById, updateItem } from "../services/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useNotification } from "../context/NotificationContext.jsx";
+import { useSocket } from "../context/SocketContext.jsx";
 import { hasErrors, validateItemForm } from "../utils/validators.js";
 import LoadingSpinner from "../components/LoadingSpinner.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
@@ -41,6 +42,7 @@ function ItemDetailsPage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   const { notify } = useNotification();
+  const { socket } = useSocket();
   const today = new Date().toISOString().split("T")[0];
 
   const [item, setItem] = useState(null);
@@ -69,6 +71,32 @@ function ItemDetailsPage() {
 
     loadItem();
   }, [id]);
+
+  // Keep item details synchronized in real time across connected sessions
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleItemUpdated = (updated) => {
+      if (updated._id === id) {
+        setItem(updated);
+      }
+    };
+
+    const handleItemDeleted = (deleted) => {
+      if (deleted.id === id) {
+        setError("This item report has been deleted by its owner.");
+        setItem(null);
+      }
+    };
+
+    socket.on("itemUpdated", handleItemUpdated);
+    socket.on("itemDeleted", handleItemDeleted);
+
+    return () => {
+      socket.off("itemUpdated", handleItemUpdated);
+      socket.off("itemDeleted", handleItemDeleted);
+    };
+  }, [socket, id]);
 
   const startEditing = () => {
     setEditData({

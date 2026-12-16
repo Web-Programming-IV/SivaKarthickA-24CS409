@@ -1,9 +1,11 @@
+import http from "http";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
 import connectDB from "./config/db.js";
+import { initSocket } from "./config/socket.js";
 import authRoutes from "./routes/authRoutes.js";
 import itemRoutes from "./routes/itemRoutes.js";
 import errorHandler from "./middleware/errorHandler.js";
@@ -12,6 +14,7 @@ import errorHandler from "./middleware/errorHandler.js";
 dotenv.config();
 
 const app = express();
+const httpServer = http.createServer(app);
 const PORT = process.env.PORT || 5000;
 
 // Support comma-separated allowed origins for development and production
@@ -49,11 +52,12 @@ app.get("/", (req, res) => {
   res.status(200).json({
     project: "Campus Lost and Found Portal",
     message: "Welcome to the Campus Lost and Found Portal API",
-    experiment: "Experiment 6 - Full-Stack Frontend and Backend Integration",
+    experiment: "Experiment 7 - Real-Time Web Application using WebSockets",
     endpoints: {
       health: "/api/health",
       auth: "/api/auth",
       items: "/api/items",
+      websocket: "/socket.io",
     },
   });
 });
@@ -72,6 +76,7 @@ app.get("/api/health", (req, res) => {
     status: "OK",
     service: "Campus Lost and Found Portal API",
     database: dbStatus,
+    websocket: "enabled",
     message: "Backend server is running and connected successfully!",
     timestamp: new Date().toISOString(),
   });
@@ -92,12 +97,15 @@ app.use((req, res) => {
 // Centralized error handler
 app.use(errorHandler);
 
-// Connect to MongoDB Atlas, then start the Express server
+// Attach Socket.IO to the existing HTTP server
+initSocket(httpServer, allowedOrigins);
+
+// Connect to MongoDB Atlas, then start the HTTP + Socket.IO server
 const startServer = async () => {
   try {
     await connectDB();
-    app.listen(PORT, () => {
-      console.log(`Server is running on http://localhost:${PORT}`);
+    httpServer.listen(PORT, () => {
+      console.log(`Server and Socket.IO are running on http://localhost:${PORT}`);
     });
   } catch (error) {
     console.error("Failed to start server:", error.message);

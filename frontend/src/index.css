@@ -891,3 +891,28 @@ button:disabled {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* Live Socket.IO Indicator (Experiment 7) */
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-top: 0.35rem;
+}
+
+.live-on {
+  color: #166534;
+}
+
+.live-off {
+  color: #92400e;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+}

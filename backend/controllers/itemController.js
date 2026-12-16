@@ -1,10 +1,30 @@
 import mongoose from "mongoose";
 import Item from "../models/Item.js";
+import { emitItemEvent, emitNotification } from "../config/socket.js";
 
 /**
  * Helper to validate MongoDB ObjectId strings.
  */
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+/**
+ * Builds a public-safe item payload for Socket.IO broadcasts.
+ */
+const toPublicItem = (item) => ({
+  _id: item._id,
+  title: item.title,
+  type: item.type,
+  category: item.category,
+  description: item.description,
+  location: item.location,
+  date: item.date,
+  contactInfo: item.contactInfo,
+  status: item.status,
+  createdBy: item.createdBy,
+  createdByName: item.createdByName,
+  createdAt: item.createdAt,
+  updatedAt: item.updatedAt,
+});
 
 /**
  * @desc    Add a new lost or found item
@@ -26,6 +46,15 @@ export const createItem = async (req, res, next) => {
       contactInfo,
       createdBy: req.user._id,
       createdByName: req.user.name,
+    });
+
+    const publicItem = toPublicItem(item);
+    emitItemEvent("newItem", publicItem);
+    emitNotification({
+      type: "info",
+      message: `New ${publicItem.type} item reported: ${publicItem.title}`,
+      itemId: publicItem._id,
+      itemType: publicItem.type,
     });
 
     res.status(201).json({
@@ -181,6 +210,15 @@ export const updateItem = async (req, res, next) => {
       runValidators: true,
     });
 
+    const publicItem = toPublicItem(item);
+    emitItemEvent("itemUpdated", publicItem);
+    emitNotification({
+      type: "info",
+      message: `Item updated: ${publicItem.title} (Status: ${publicItem.status})`,
+      itemId: publicItem._id,
+      itemType: publicItem.type,
+    });
+
     res.status(200).json({
       success: true,
       message: "Item updated successfully",
@@ -226,7 +264,21 @@ export const deleteItem = async (req, res, next) => {
       });
     }
 
+    const deletedPayload = {
+      id: existingItem._id.toString(),
+      type: existingItem.type,
+      title: existingItem.title,
+    };
+
     await existingItem.deleteOne();
+
+    emitItemEvent("itemDeleted", deletedPayload);
+    emitNotification({
+      type: "info",
+      message: `Item removed: ${deletedPayload.title}`,
+      itemId: deletedPayload.id,
+      itemType: deletedPayload.type,
+    });
 
     res.status(200).json({
       success: true,
