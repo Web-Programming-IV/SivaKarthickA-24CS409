@@ -32,7 +32,7 @@ SivaKarthickA-24CS409/
 
 - [x] **Experiment 1:** Introduction to MERN Stack — Initial backend & React (Vite) setup with live `/api/health` connection check (`24CS409- Web Programming IV/EXP 1/Readme.md`)
 - [x] **Experiment 2:** Building REST APIs with Express.js & MongoDB — Mongoose `Item` model, full CRUD `/api/items` endpoints, validation & error handling (`24CS409- Web Programming IV/EXP 2/Readme.md`)
-- [ ] **Experiment 3:** Building the Frontend with React
+- [x] **Experiment 3:** Building the Frontend with React — Responsive UI with Home, Lost Items, Found Items, Report Item, Item Details, Navbar, Footer, search/filter, loading & empty states (`24CS409- Web Programming IV/EXP 3/Readme.md`)
 - [ ] **Experiment 4:** User Authentication with JWT
 - [ ] **Experiment 5:** Form Validation & Error Handling in React
 
