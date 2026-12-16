@@ -1,0 +1,19 @@
+{
+  "name": "campus-lost-and-found-backend",
+  "version": "1.0.0",
+  "description": "Backend server for Campus Lost and Found Portal (Web Programming IV - Experiments 1 to 5)",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["mern", "express", "campus", "lost-and-found"],
+  "author": "Siva Karthick A",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
