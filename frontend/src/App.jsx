@@ -3,6 +3,7 @@ import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import HomePage from "./pages/HomePage.jsx";
+import AllItemsPage from "./pages/AllItemsPage.jsx";
 import LostItemsPage from "./pages/LostItemsPage.jsx";
 import FoundItemsPage from "./pages/FoundItemsPage.jsx";
 import ReportItemPage from "./pages/ReportItemPage.jsx";
@@ -17,6 +18,7 @@ function App() {
       <main className="main-wrapper">
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/items" element={<AllItemsPage />} />
           <Route path="/lost" element={<LostItemsPage />} />
           <Route path="/found" element={<FoundItemsPage />} />
           <Route

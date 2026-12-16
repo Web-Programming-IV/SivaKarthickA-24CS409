@@ -77,6 +77,8 @@ export const getItems = (params = {}) => {
   return request(`/items${qs ? `?${qs}` : ""}`);
 };
 
+export const getItemStats = () => request("/items/stats");
+
 export const getItemById = (id) => request(`/items/${id}`);
 
 export const createItem = (payload) =>

@@ -48,6 +48,16 @@ function Navbar() {
             Home
           </NavLink>
           <NavLink
+            to="/items"
+            end
+            className={({ isActive }) =>
+              isActive ? "nav-link active" : "nav-link"
+            }
+            onClick={closeMenu}
+          >
+            All Items
+          </NavLink>
+          <NavLink
             to="/lost"
             className={({ isActive }) =>
               isActive ? "nav-link active" : "nav-link"

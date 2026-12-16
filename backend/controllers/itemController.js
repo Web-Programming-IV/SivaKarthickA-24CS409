@@ -68,6 +68,34 @@ export const createItem = async (req, res, next) => {
 };
 
 /**
+ * @desc    Get live item statistics calculated directly from MongoDB
+ * @route   GET /api/items/stats
+ * @access  Public
+ */
+export const getItemStats = async (req, res, next) => {
+  try {
+    const [total, lost, found, resolved] = await Promise.all([
+      Item.countDocuments(),
+      Item.countDocuments({ type: "lost" }),
+      Item.countDocuments({ type: "found" }),
+      Item.countDocuments({ status: { $in: ["claimed", "returned"] } }),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        total,
+        lost,
+        found,
+        resolved,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * @desc    Retrieve all reported items (supports optional ?type=lost|found and ?status=)
  * @route   GET /api/items
  * @access  Public

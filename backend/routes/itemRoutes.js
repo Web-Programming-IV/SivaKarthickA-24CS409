@@ -2,6 +2,7 @@ import express from "express";
 import {
   createItem,
   getItems,
+  getItemStats,
   getItemById,
   updateItem,
   deleteItem,
@@ -9,6 +10,9 @@ import {
 import protect from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+// Live database statistics (must be defined before /:id)
+router.get("/stats", getItemStats);
 
 // Public read routes; protected write routes (owner checked inside controller)
 router.route("/").get(getItems).post(protect, createItem);

@@ -25,6 +25,8 @@ function ItemsCollectionPage({ type, title, subtitle, emptyTitle, emptyDesc }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
 
+  const label = type || "reported";
+
   useEffect(() => {
     let active = true;
 
@@ -32,13 +34,13 @@ function ItemsCollectionPage({ type, title, subtitle, emptyTitle, emptyDesc }) {
       setLoading(true);
       setError("");
       try {
-        const result = await getItems({ type });
+        const result = await getItems(type ? { type } : {});
         if (active) {
           setItems(result.data || []);
         }
       } catch (err) {
         if (active) {
-          setError(err.message || `Failed to load ${type} items.`);
+          setError(err.message || `Failed to load ${label} items.`);
         }
       } finally {
         if (active) {
@@ -51,14 +53,14 @@ function ItemsCollectionPage({ type, title, subtitle, emptyTitle, emptyDesc }) {
     return () => {
       active = false;
     };
-  }, [type]);
+  }, [type, label]);
 
-  // Real-time updates for this item list (lost or found)
+  // Real-time updates for this item list (all, lost, or found)
   useEffect(() => {
     if (!socket) return;
 
     const handleNewItem = (item) => {
-      if (item.type !== type) return;
+      if (type && item.type !== type) return;
       setItems((prev) =>
         prev.some((existing) => existing._id === item._id)
           ? prev
@@ -69,7 +71,7 @@ function ItemsCollectionPage({ type, title, subtitle, emptyTitle, emptyDesc }) {
     const handleItemUpdated = (updated) => {
       setItems((prev) => {
         const exists = prev.some((item) => item._id === updated._id);
-        if (updated.type !== type) {
+        if (type && updated.type !== type) {
           return exists ? prev.filter((item) => item._id !== updated._id) : prev;
         }
         return exists
@@ -115,10 +117,10 @@ function ItemsCollectionPage({ type, title, subtitle, emptyTitle, emptyDesc }) {
         <input
           type="search"
           className="input"
-          placeholder={`Search ${type} items by title, description, or location...`}
+          placeholder={`Search ${label} items by title, description, or location...`}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          aria-label={`Search ${type} items`}
+          aria-label={`Search ${label} items`}
         />
         <select
           className="input select-input"
@@ -134,7 +136,7 @@ function ItemsCollectionPage({ type, title, subtitle, emptyTitle, emptyDesc }) {
         </select>
       </div>
 
-      {loading && <LoadingSpinner message={`Loading ${type} items...`} />}
+      {loading && <LoadingSpinner message={`Loading ${label} items...`} />}
 
       {!loading && error && (
         <div className="alert alert-error" role="alert">
@@ -158,7 +160,7 @@ function ItemsCollectionPage({ type, title, subtitle, emptyTitle, emptyDesc }) {
       {!loading && !error && filteredItems.length > 0 && (
         <>
           <p className="results-count">
-            Showing {filteredItems.length} {type}{" "}
+            Showing {filteredItems.length} {label}{" "}
             {filteredItems.length === 1 ? "item" : "items"}
           </p>
           <div className="items-grid">

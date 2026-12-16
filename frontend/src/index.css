@@ -916,3 +916,21 @@ button:disabled {
   border-radius: 50%;
   background-color: currentColor;
 }
+
+/* Dashboard System Bar & Resolved Stat (Experiment 8) */
+.system-bar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 1.15rem;
+}
+
+.system-bar .live-indicator {
+  margin-top: 0;
+}
+
+.stat-resolved {
+  color: var(--primary);
+}
