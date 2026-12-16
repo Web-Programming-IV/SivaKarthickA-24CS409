@@ -1,8 +1,10 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
 import connectDB from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
 import itemRoutes from "./routes/itemRoutes.js";
 import errorHandler from "./middleware/errorHandler.js";
 
@@ -21,15 +23,17 @@ app.use(
   })
 );
 app.use(express.json());
+app.use(cookieParser());
 
 // Root welcome route
 app.get("/", (req, res) => {
   res.status(200).json({
     project: "Campus Lost and Found Portal",
     message: "Welcome to the Campus Lost and Found Portal API",
-    experiment: "Experiment 2 - Building REST APIs with Express.js & MongoDB",
+    experiment: "Experiment 4 - User Authentication with JWT",
     endpoints: {
       health: "/api/health",
+      auth: "/api/auth",
       items: "/api/items",
     },
   });
@@ -55,6 +59,7 @@ app.get("/api/health", (req, res) => {
 });
 
 // API Routes
+app.use("/api/auth", authRoutes);
 app.use("/api/items", itemRoutes);
 
 // 404 handler for unknown routes

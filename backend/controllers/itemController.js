@@ -9,7 +9,7 @@ const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 /**
  * @desc    Add a new lost or found item
  * @route   POST /api/items
- * @access  Public (protected in Experiment 4)
+ * @access  Private
  */
 export const createItem = async (req, res, next) => {
   try {
@@ -24,6 +24,8 @@ export const createItem = async (req, res, next) => {
       location,
       date,
       contactInfo,
+      createdBy: req.user._id,
+      createdByName: req.user.name,
     });
 
     res.status(201).json({
@@ -115,9 +117,9 @@ export const getItemById = async (req, res, next) => {
 };
 
 /**
- * @desc    Update an existing item by its ID
+ * @desc    Update an existing item by its ID (owner only)
  * @route   PUT /api/items/:id
- * @access  Public (owner-protected in Experiment 4)
+ * @access  Private (owner only)
  */
 export const updateItem = async (req, res, next) => {
   try {
@@ -127,6 +129,25 @@ export const updateItem = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: "Invalid item ID format",
+      });
+    }
+
+    const existingItem = await Item.findById(id);
+
+    if (!existingItem) {
+      return res.status(404).json({
+        success: false,
+        message: "Item not found",
+      });
+    }
+
+    if (
+      !existingItem.createdBy ||
+      existingItem.createdBy.toString() !== req.user._id.toString()
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: you can only update items that you reported",
       });
     }
 
@@ -160,13 +181,6 @@ export const updateItem = async (req, res, next) => {
       runValidators: true,
     });
 
-    if (!item) {
-      return res.status(404).json({
-        success: false,
-        message: "Item not found",
-      });
-    }
-
     res.status(200).json({
       success: true,
       message: "Item updated successfully",
@@ -178,9 +192,9 @@ export const updateItem = async (req, res, next) => {
 };
 
 /**
- * @desc    Delete an item by its ID
+ * @desc    Delete an item by its ID (owner only)
  * @route   DELETE /api/items/:id
- * @access  Public (owner-protected in Experiment 4)
+ * @access  Private (owner only)
  */
 export const deleteItem = async (req, res, next) => {
   try {
@@ -193,19 +207,31 @@ export const deleteItem = async (req, res, next) => {
       });
     }
 
-    const item = await Item.findByIdAndDelete(id);
+    const existingItem = await Item.findById(id);
 
-    if (!item) {
+    if (!existingItem) {
       return res.status(404).json({
         success: false,
         message: "Item not found",
       });
     }
 
+    if (
+      !existingItem.createdBy ||
+      existingItem.createdBy.toString() !== req.user._id.toString()
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: you can only delete items that you reported",
+      });
+    }
+
+    await existingItem.deleteOne();
+
     res.status(200).json({
       success: true,
       message: "Item deleted successfully",
-      data: { id: item._id },
+      data: { id: existingItem._id },
     });
   } catch (error) {
     next(error);

@@ -1,10 +1,19 @@
 import { useState } from "react";
-import { NavLink, Link } from "react-router-dom";
+import { NavLink, Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
 
   const closeMenu = () => setMenuOpen(false);
+
+  const handleLogout = async () => {
+    await logout();
+    closeMenu();
+    navigate("/");
+  };
 
   return (
     <header className="navbar">
@@ -60,6 +69,42 @@ function Navbar() {
           >
             + Report Item
           </NavLink>
+
+          <div className="nav-auth">
+            {isAuthenticated ? (
+              <>
+                <span className="user-pill" title={user.email}>
+                  {user.name}
+                </span>
+                <button
+                  type="button"
+                  className="btn-outline btn-sm"
+                  onClick={handleLogout}
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink
+                  to="/login"
+                  className={({ isActive }) =>
+                    isActive ? "nav-link active" : "nav-link"
+                  }
+                  onClick={closeMenu}
+                >
+                  Login
+                </NavLink>
+                <NavLink
+                  to="/register"
+                  className="btn-outline btn-sm"
+                  onClick={closeMenu}
+                >
+                  Register
+                </NavLink>
+              </>
+            )}
+          </div>
         </nav>
       </div>
     </header>

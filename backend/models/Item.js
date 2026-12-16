@@ -67,6 +67,15 @@ const itemSchema = new mongoose.Schema(
       default: "open",
       lowercase: true,
     },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "Item reporter is required"],
+    },
+    createdByName: {
+      type: String,
+      trim: true,
+    },
   },
   {
     timestamps: true,

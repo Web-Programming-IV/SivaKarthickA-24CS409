@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteItem, getItemById, updateItem } from "../services/api.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import LoadingSpinner from "../components/LoadingSpinner.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
 
@@ -18,6 +19,7 @@ function formatDate(dateString) {
 function ItemDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -95,6 +97,11 @@ function ItemDetailsPage() {
   }
 
   const isLost = item.type === "lost";
+  const isOwner =
+    isAuthenticated &&
+    user?.id &&
+    item.createdBy &&
+    String(item.createdBy) === String(user.id);
 
   return (
     <div className="container main-content">
@@ -152,38 +159,52 @@ function ItemDetailsPage() {
               <dd>{item.contactInfo}</dd>
             </div>
             <div>
+              <dt>Reported By</dt>
+              <dd>{item.createdByName || "Campus Student"}</dd>
+            </div>
+            <div>
               <dt>Reported On</dt>
               <dd>{formatDate(item.createdAt)}</dd>
             </div>
           </dl>
 
-          <div className="details-actions">
-            <div className="status-actions">
-              <span className="form-label">Update Status:</span>
-              {["open", "claimed", "returned"].map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  disabled={busy || item.status === st}
-                  className={
-                    item.status === st ? "btn-primary btn-sm" : "btn-outline btn-sm"
-                  }
-                  onClick={() => handleStatusChange(st)}
-                >
-                  {st.charAt(0).toUpperCase() + st.slice(1)}
-                </button>
-              ))}
-            </div>
+          {isOwner ? (
+            <div className="details-actions">
+              <div className="status-actions">
+                <span className="form-label">Update Status:</span>
+                {["open", "claimed", "returned"].map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    disabled={busy || item.status === st}
+                    className={
+                      item.status === st
+                        ? "btn-primary btn-sm"
+                        : "btn-outline btn-sm"
+                    }
+                    onClick={() => handleStatusChange(st)}
+                  >
+                    {st.charAt(0).toUpperCase() + st.slice(1)}
+                  </button>
+                ))}
+              </div>
 
-            <button
-              type="button"
-              className="btn-danger btn-sm"
-              disabled={busy}
-              onClick={handleDelete}
-            >
-              Delete Report
-            </button>
-          </div>
+              <button
+                type="button"
+                className="btn-danger btn-sm"
+                disabled={busy}
+                onClick={handleDelete}
+              >
+                Delete Report
+              </button>
+            </div>
+          ) : (
+            <p className="owner-note">
+              {isAuthenticated
+                ? "Only the student who reported this item can update or delete it."
+                : "Log in as the reporter of this item to update its status or delete it."}
+            </p>
+          )}
         </article>
       </div>
     </div>

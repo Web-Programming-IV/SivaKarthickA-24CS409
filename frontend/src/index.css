@@ -714,3 +714,63 @@ button:disabled {
     text-align: center;
   }
 }
+
+/* Auth Pages & Navbar User Controls */
+.nav-auth {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 0.5rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--border);
+}
+
+.user-pill {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--primary);
+  background-color: #eef2ff;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.auth-container {
+  max-width: 440px;
+  margin: 1rem auto;
+}
+
+.auth-header {
+  text-align: center;
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.auth-switch {
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.owner-note {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  background-color: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+}
+
+@media (max-width: 720px) {
+  .nav-auth {
+    margin-left: 0;
+    padding-left: 0;
+    padding-top: 0.5rem;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    justify-content: space-between;
+  }
+}

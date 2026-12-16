@@ -6,11 +6,17 @@ import {
   updateItem,
   deleteItem,
 } from "../controllers/itemController.js";
+import protect from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.route("/").post(createItem).get(getItems);
+// Public read routes; protected write routes (owner checked inside controller)
+router.route("/").get(getItems).post(protect, createItem);
 
-router.route("/:id").get(getItemById).put(updateItem).delete(deleteItem);
+router
+  .route("/:id")
+  .get(getItemById)
+  .put(protect, updateItem)
+  .delete(protect, deleteItem);
 
 export default router;
